@@ -21,7 +21,12 @@
     //   세션 객체:
     //     { queue: number[]  // 출제할 0-base 인덱스의 셔플된 배열
     //     , pos: number      // 현재 진행 위치 (0-base)
-    //     , results: Array<{idx:number, status:'pass'|'fail'|'skip', similarity:number}>
+    //     , results: Array<{
+    //         idx:number,
+    //         status:'pass'|'fail'|'skip',
+    //         similarity:number,
+    //         userInput:string  // 채점/건너뛰기 시점에 textarea 에 있던 값
+    //       }>
     //     , from: number, to: number  // 1-base 범위 (요약/재시작용)
     //     }
     quizSession: null,
@@ -851,10 +856,15 @@
       let resolved = false;
 
       // 한 문제는 채점/건너뛰기 둘 중 하나로만 종료된다.
-      function resolveQuestion(status, similarity) {
+      function resolveQuestion(status, similarity, userInput) {
         if (resolved) return;
         resolved = true;
-        session.results.push({ idx: state.quizIdx, status, similarity });
+        session.results.push({
+          idx: state.quizIdx,
+          status,
+          similarity,
+          userInput: userInput || "",
+        });
         if (status !== "skip") {
           state.quizAttempts += 1;
           if (status === "pass") state.quizScore += 1;
@@ -869,7 +879,8 @@
 
       gradeBtn.addEventListener("click", () => {
         if (resolved) return;
-        const r = scoreResult(v.text, input.value);
+        const userInput = input.value;
+        const r = scoreResult(v.text, userInput);
         const passed = r.exact || r.similarity === 100;
         resultEl.innerHTML = `
           ${bannerHtml(r)}
@@ -882,11 +893,12 @@
             <span><i class="legend-wrong"></i>잘못 입력</span>
             <span><i class="legend-missing"></i>빠진 글자</span>
           </div>`;
-        resolveQuestion(passed ? "pass" : "fail", r.similarity);
+        resolveQuestion(passed ? "pass" : "fail", r.similarity, userInput);
       });
 
       skipBtn.addEventListener("click", () => {
         if (resolved) return;
+        const userInput = input.value;
         resultEl.innerHTML = `
           <div class="result-banner partial">
             <span class="result-icon">⏭</span>
@@ -894,7 +906,7 @@
           </div>
           <span class="section-label">📖 정답 본문</span>
           <div class="trace-source">${escapeHtml(v.text)}</div>`;
-        resolveQuestion("skip", 0);
+        resolveQuestion("skip", 0, userInput);
       });
 
       stopBtn.addEventListener("click", () => {
@@ -942,6 +954,11 @@
         bCls = "fail";    bIcon = "🌱"; bMsg = "말씀을 더 묵상하며 외워봅시다.";
       }
 
+      // 각 행은 <details>/<summary> 아코디언. 펼치면 상태에 따라
+      //  - pass : 정답 본문만
+      //  - skip : (있으면) 작성 중이던 내용 + 정답 본문
+      //  - fail : 내가 적은 답 + 정답 본문 + 글자별 diff (정답 기준)
+      // 가 표시된다.
       const rows = session.results
         .map((r, i) => {
           const v = VERSES[r.idx];
@@ -953,11 +970,52 @@
           } else {
             badge = `<span class="qs-badge qs-fail">❌ ${r.similarity}점</span>`;
           }
+
+          let body;
+          if (r.status === "pass") {
+            body = `
+              <span class="section-label">📖 본문</span>
+              <div class="trace-source">${escapeHtml(v.text)}</div>`;
+          } else if (r.status === "skip") {
+            const userBlock = r.userInput.trim()
+              ? `<span class="section-label">✍️ 작성하던 내용</span>
+                 <div class="trace-source qs-user-input">${escapeHtml(r.userInput)}</div>`
+              : `<p class="qs-empty-note">작성한 내용 없이 건너뛴 문제입니다.</p>`;
+            body = `
+              ${userBlock}
+              <span class="section-label">📖 정답 본문</span>
+              <div class="trace-source">${escapeHtml(v.text)}</div>`;
+          } else {
+            // fail: 정답 기준 LCS diff 다시 계산하여 보여준다.
+            const ops = lcsDiff(normalize(v.text), normalize(r.userInput));
+            const userBlock = r.userInput.trim()
+              ? `<div class="trace-source qs-user-input">${escapeHtml(r.userInput)}</div>`
+              : `<div class="trace-source qs-user-input qs-user-empty">(빈 답안으로 채점됨)</div>`;
+            body = `
+              <span class="section-label">✍️ 내가 적은 답 (유사도 ${r.similarity}점)</span>
+              ${userBlock}
+              <span class="section-label">📖 정답 본문</span>
+              <div class="trace-source">${escapeHtml(v.text)}</div>
+              <span class="section-label">🔍 글자별 비교 (정답 기준)</span>
+              <div class="diff-view">${renderDiff(ops)}</div>
+              <div class="diff-legend">
+                <span><i class="legend-correct"></i>맞은 글자</span>
+                <span><i class="legend-wrong"></i>잘못 입력</span>
+                <span><i class="legend-missing"></i>빠진 글자</span>
+              </div>`;
+          }
+
           return `
-            <li class="qs-row">
-              <span class="qs-no">Q${i + 1}</span>
-              <span class="qs-ref">${escapeHtml(v.reference)}</span>
-              ${badge}
+            <li class="qs-row qs-row-${r.status}">
+              <details class="qs-details">
+                <summary class="qs-summary" aria-label="문제 ${i + 1} 상세 보기 토글">
+                  <span class="qs-no">Q${i + 1}</span>
+                  <span class="qs-ref">${escapeHtml(v.reference)}</span>
+                  ${badge}
+                  <span class="qs-toggle" aria-hidden="true">▾</span>
+                </summary>
+                <div class="qs-detail-body">${body}</div>
+              </details>
             </li>`;
         })
         .join("");
@@ -976,7 +1034,10 @@
           <div class="qss-item"><strong>${passRate}%</strong><span>정답률</span></div>
         </div>
 
-        <span class="section-label">📋 문제별 결과 (${session.from}~${session.to}번)</span>
+        <div class="quiz-summary-list-header">
+          <span class="section-label" style="margin: 0;">📋 문제별 결과 (${session.from}~${session.to}번)</span>
+          <span class="quiz-summary-hint">행을 클릭하면 상세 내용이 펼쳐집니다</span>
+        </div>
         <ul class="quiz-summary-list">${rows}</ul>
 
         <div class="action-row" style="margin-top: 18px;">

@@ -801,9 +801,24 @@ button {
   color: var(--color-muted);
 }
 
+.quiz-summary-list-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 8px 0 8px;
+  flex-wrap: wrap;
+}
+
+.quiz-summary-hint {
+  font-size: 12px;
+  color: var(--color-muted);
+  font-style: italic;
+}
+
 .quiz-summary-list {
   list-style: none;
-  margin: 8px 0 0;
+  margin: 0;
   padding: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -811,17 +826,47 @@ button {
 }
 
 .qs-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
   background: var(--color-surface);
   border-top: 1px solid var(--color-border);
-  font-size: 14px;
 }
 
 .qs-row:first-child {
   border-top: none;
+}
+
+.qs-details {
+  display: block;
+}
+
+.qs-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  font-size: 14px;
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+  outline: none;
+  transition: background 0.15s ease;
+}
+
+/* native disclosure marker 제거 (Webkit / Firefox) */
+.qs-summary::-webkit-details-marker { display: none; }
+.qs-summary::marker { display: none; content: ""; }
+
+.qs-summary:hover {
+  background: var(--color-surface-2);
+}
+
+.qs-summary:focus-visible {
+  background: var(--color-primary-soft);
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+}
+
+.qs-details[open] > .qs-summary {
+  background: var(--color-primary-soft);
+  border-bottom: 1px dashed var(--color-border-strong);
 }
 
 .qs-no {
@@ -835,6 +880,10 @@ button {
   padding: 2px 8px;
   font-size: 12px;
   min-width: 36px;
+}
+
+.qs-details[open] > .qs-summary .qs-no {
+  background: var(--color-surface);
 }
 
 .qs-ref {
@@ -869,6 +918,54 @@ button {
   background: var(--color-surface-2);
   color: var(--color-muted);
   border: 1px solid var(--color-border-strong);
+}
+
+.qs-toggle {
+  margin-left: 4px;
+  font-size: 12px;
+  color: var(--color-muted);
+  transition: transform 0.2s ease;
+  display: inline-block;
+  width: 16px;
+  text-align: center;
+}
+
+.qs-details[open] > .qs-summary .qs-toggle {
+  transform: rotate(180deg);
+  color: var(--color-primary-dark);
+}
+
+.qs-detail-body {
+  padding: 14px 16px 18px;
+  background: var(--color-surface-2);
+  animation: qsFadeIn 0.2s ease;
+}
+
+@keyframes qsFadeIn {
+  from { opacity: 0; transform: translateY(-2px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* 사용자 입력 강조: 빨간 강조 띠 + 옅은 배경 */
+.qs-user-input {
+  border-left-color: var(--color-error) !important;
+  background: #fdf3f3 !important;
+}
+
+.qs-user-empty {
+  font-style: italic;
+  color: var(--color-muted);
+}
+
+.qs-empty-note {
+  margin: 6px 0 12px;
+  padding: 10px 14px;
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-muted);
+  font-size: 13px;
+  font-style: italic;
 }
 
 /* ============================== Empty state ============================== */
@@ -1193,10 +1290,17 @@ body.view-mobile .qss-item strong {
 }
 
 /* 문제별 결과: 좁은 폭에 맞춰 패딩 줄임 */
-body.view-mobile .qs-row {
-  padding: 10px 12px;
+body.view-mobile .quiz-summary-list-header {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+body.view-mobile .qs-summary {
+  padding: 12px 12px;
   font-size: 13px;
   gap: 8px;
+  min-height: 48px; /* 터치 타겟 확보 */
 }
 
 body.view-mobile .qs-no {
@@ -1208,6 +1312,25 @@ body.view-mobile .qs-no {
 body.view-mobile .qs-badge {
   font-size: 11px;
   padding: 3px 8px;
+}
+
+body.view-mobile .qs-toggle {
+  font-size: 14px;
+  width: 18px;
+}
+
+body.view-mobile .qs-detail-body {
+  padding: 12px 14px 14px;
+}
+
+body.view-mobile .qs-detail-body .trace-source {
+  font-size: 15px;
+  padding: 12px 14px;
+}
+
+body.view-mobile .qs-detail-body .diff-view {
+  font-size: 14px;
+  padding: 12px;
 }
 
 /* 진행도 텍스트는 모바일에선 약간 더 크게 */
