@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026 성경 암송 도우미</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Sans+KR:wght@300;400;500;700&display=swap"
+    rel="stylesheet"
+  />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <h1 class="app-title">2026 성경 암송</h1>
+      <p class="app-subtitle">한 절 한 절 마음에 새기는 말씀</p>
+    </div>
+    <nav class="tab-nav" role="tablist" aria-label="모드 선택">
+      <button class="tab-btn active" data-tab="list" role="tab" aria-selected="true">전체 보기</button>
+      <button class="tab-btn" data-tab="trace" role="tab" aria-selected="false">따라 쓰기</button>
+      <button class="tab-btn" data-tab="recall" role="tab" aria-selected="false">외워서 쓰기</button>
+      <button class="tab-btn" data-tab="reverse" role="tab" aria-selected="false">구절 맞추기</button>
+      <button class="tab-btn" data-tab="quiz" role="tab" aria-selected="false">랜덤 퀴즈</button>
+    </nav>
+  </header>
+
+  <main class="app-main">
+    <!-- 1. 전체 보기 -->
+    <section id="tab-list" class="tab-panel active" role="tabpanel">
+      <div class="panel-header">
+        <h2>전체 암송 구절</h2>
+        <p class="panel-desc">52개의 모든 구절을 한 눈에 확인할 수 있습니다.</p>
+        <div class="filter-bar">
+          <input
+            type="search"
+            id="list-search"
+            class="search-input"
+            placeholder="책 이름, 구절, 본문 키워드로 검색..."
+            aria-label="검색"
+          />
+          <select id="list-month-filter" class="month-filter" aria-label="월별 필터">
+            <option value="">전체 월</option>
+          </select>
+        </div>
+      </div>
+      <div id="verses-list" class="verses-list" aria-live="polite"></div>
+    </section>
+
+    <!-- 2. 따라 쓰기 -->
+    <section id="tab-trace" class="tab-panel" role="tabpanel">
+      <div class="panel-header">
+        <h2>따라 쓰기</h2>
+        <p class="panel-desc">구절을 보면서 그대로 따라 적어보세요. 한 글자씩 일치 여부를 알려드립니다.</p>
+      </div>
+      <div class="practice-controls">
+        <select id="trace-select" class="verse-select" aria-label="구절 선택"></select>
+        <button id="trace-prev" class="btn btn-secondary" type="button">◀ 이전</button>
+        <button id="trace-next" class="btn btn-secondary" type="button">다음 ▶</button>
+      </div>
+      <article id="trace-card" class="practice-card"></article>
+    </section>
+
+    <!-- 3. 외워서 쓰기 (구절명만 보고) -->
+    <section id="tab-recall" class="tab-panel" role="tabpanel">
+      <div class="panel-header">
+        <h2>외워서 쓰기</h2>
+        <p class="panel-desc">구절 위치만 보고 본문을 적어보세요. 다 적은 후 채점합니다.</p>
+      </div>
+      <div class="practice-controls">
+        <select id="recall-select" class="verse-select" aria-label="구절 선택"></select>
+        <button id="recall-prev" class="btn btn-secondary" type="button">◀ 이전</button>
+        <button id="recall-next" class="btn btn-secondary" type="button">다음 ▶</button>
+      </div>
+      <article id="recall-card" class="practice-card"></article>
+    </section>
+
+    <!-- 4. 구절 맞추기 (본문 보고 위치 맞추기) -->
+    <section id="tab-reverse" class="tab-panel" role="tabpanel">
+      <div class="panel-header">
+        <h2>구절 위치 맞추기</h2>
+        <p class="panel-desc">본문을 보고 어느 책 몇 장 몇 절인지 맞춰보세요.</p>
+      </div>
+      <div class="practice-controls">
+        <select id="reverse-select" class="verse-select" aria-label="구절 선택"></select>
+        <button id="reverse-prev" class="btn btn-secondary" type="button">◀ 이전</button>
+        <button id="reverse-next" class="btn btn-secondary" type="button">다음 ▶</button>
+        <button id="reverse-shuffle" class="btn btn-secondary" type="button">🔀 무작위</button>
+      </div>
+      <article id="reverse-card" class="practice-card"></article>
+    </section>
+
+    <!-- 5. 랜덤 퀴즈 -->
+    <section id="tab-quiz" class="tab-panel" role="tabpanel">
+      <div class="panel-header">
+        <h2>랜덤 퀴즈</h2>
+        <p class="panel-desc">
+          무작위로 한 구절이 출제됩니다. 본문을 외워서 적어보세요.
+          출제 범위를 1~52번 사이에서 직접 지정할 수 있습니다.
+        </p>
+      </div>
+      <div class="practice-controls">
+        <div class="range-control" role="group" aria-label="출제 범위">
+          <label for="quiz-range-from">범위</label>
+          <input
+            id="quiz-range-from" class="range-input" type="number"
+            min="1" max="52" value="1" inputmode="numeric"
+            aria-label="시작 번호"
+          />
+          <span class="range-sep">~</span>
+          <input
+            id="quiz-range-to" class="range-input" type="number"
+            min="1" max="52" value="52" inputmode="numeric"
+            aria-label="끝 번호"
+          />
+          <span class="range-suffix">번</span>
+          <button id="quiz-range-all" type="button" class="btn btn-secondary btn-sm">전체</button>
+        </div>
+        <button id="quiz-new" class="btn btn-primary" type="button">🎲 새 문제 출제</button>
+        <span id="quiz-score" class="quiz-score">맞춘 문제: <strong>0</strong> / 시도: <strong>0</strong></span>
+      </div>
+      <article id="quiz-card" class="practice-card"></article>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>총 52개 구절 · 마음에 새기고 입술로 고백하기</p>
+  </footer>
+
+  <script src="verses.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
