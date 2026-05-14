@@ -16,6 +16,15 @@
     traceIdx: 0,
     recallIdx: 0,
     reverseIdx: 0,
+    // 랜덤 퀴즈는 "세션(라운드)" 단위로 동작.
+    //   quizSession: null 이면 시작 전/종료 후 상태
+    //   세션 객체:
+    //     { queue: number[]  // 출제할 0-base 인덱스의 셔플된 배열
+    //     , pos: number      // 현재 진행 위치 (0-base)
+    //     , results: Array<{idx:number, status:'pass'|'fail'|'skip', similarity:number}>
+    //     , from: number, to: number  // 1-base 범위 (요약/재시작용)
+    //     }
+    quizSession: null,
     quizIdx: -1,
     quizScore: 0,
     quizAttempts: 0,
@@ -157,23 +166,6 @@
     let idx;
     do {
       idx = Math.floor(Math.random() * VERSES.length);
-    } while (idx === exclude);
-    return idx;
-  }
-
-  /**
-   * [from, to] 사이(번호 기준, 1-base 포함)에서 무작위 인덱스(0-base)를 반환.
-   * exclude 는 0-base 인덱스. 가능한 경우 중복 출제 회피.
-   */
-  function randomIndexInRange(fromNo, toNo, exclude = -1) {
-    const lo = Math.max(1, Math.min(fromNo, toNo));
-    const hi = Math.min(VERSES.length, Math.max(fromNo, toNo));
-    const size = hi - lo + 1;
-    if (size <= 0) return -1;
-    if (size === 1) return lo - 1;
-    let idx;
-    do {
-      idx = lo - 1 + Math.floor(Math.random() * size);
     } while (idx === exclude);
     return idx;
   }
@@ -702,7 +694,15 @@
     render();
   }
 
-  // ---------- Mode 5: Random Quiz ----------
+  // ---------- Mode 5: Random Quiz (세션 기반 / shuffled deck) ----------
+  /**
+   * 동작 방식
+   * - 사용자가 범위(from~to)를 지정하고 '퀴즈 시작'을 누르면 그 범위의 모든 구절이
+   *   무작위 순서로 한 번씩 출제되는 1라운드(=세션)를 시작한다.
+   * - 모든 문제를 끝내면 결과 요약 카드가 표시된다.
+   * - 라운드 중에는 범위 입력과 시작 버튼이 잠긴다(중단 가능).
+   * - 같은 범위로 다시 시작 / 종료 두 가지 분기로 정리.
+   */
   function setupQuizMode() {
     const card     = $("#quiz-card");
     const newBtn   = $("#quiz-new");
@@ -737,26 +737,84 @@
       toEl.classList.toggle("invalid", badTo);
     }
 
+    function setRangeLocked(locked) {
+      fromEl.disabled = locked;
+      toEl.disabled   = locked;
+      allBtn.disabled = locked;
+      newBtn.disabled = locked;
+    }
+
     function updateScore() {
-      scoreEl.innerHTML = `맞춘 문제: <strong>${state.quizScore}</strong> / 시도: <strong>${state.quizAttempts}</strong>`;
+      const s = state.quizSession;
+      if (s) {
+        const cur = Math.min(s.pos + 1, s.queue.length);
+        scoreEl.innerHTML =
+          `진행: <strong>${cur} / ${s.queue.length}</strong> · ` +
+          `맞춘 문제: <strong>${state.quizScore}</strong> / ` +
+          `시도: <strong>${state.quizAttempts}</strong>`;
+      } else {
+        scoreEl.innerHTML =
+          '<span class="quiz-score-idle">퀴즈를 시작하면 진행 상황이 표시됩니다.</span>';
+      }
     }
 
     function renderEmpty() {
       const { from, to } = readRange();
+      const count = to - from + 1;
       card.innerHTML = `
         <p class="empty-state">
-          위의 <strong>🎲 새 문제 출제</strong> 버튼을 눌러 무작위로 한 구절을 받아보세요.<br />
-          현재 출제 범위: <strong>${from}번 ~ ${to}번</strong>
-          (총 ${to - from + 1}개 구절 중 무작위)
+          위의 <strong>🎲 퀴즈 시작</strong> 버튼을 누르면
+          <strong>${from}번 ~ ${to}번</strong> 구절이 무작위 순서로
+          한 번씩 출제됩니다 (총 <strong>${count}문제</strong>).<br />
+          모든 문제를 마치면 결과 요약이 나타납니다.
         </p>`;
     }
 
+    function startSession() {
+      const { from, to } = readRange();
+      const indices = [];
+      for (let i = from - 1; i < to; i++) indices.push(i);
+      state.quizSession = {
+        queue: shuffle(indices),
+        pos: 0,
+        results: [],
+        from,
+        to,
+      };
+      state.quizScore    = 0;
+      state.quizAttempts = 0;
+      state.quizIdx      = state.quizSession.queue[0];
+      setRangeLocked(true);
+      renderQuestion();
+      updateScore();
+    }
+
+    function endSession() {
+      state.quizSession = null;
+      setRangeLocked(false);
+      updateScore();
+    }
+
     function renderQuestion() {
-      const v = VERSES[state.quizIdx];
+      const session = state.quizSession;
+      if (!session) { renderEmpty(); return; }
+      const v       = VERSES[state.quizIdx];
+      const total   = session.queue.length;
+      const cur     = session.pos + 1;
+      const isLast  = cur === total;
+
       card.innerHTML = `
         <div class="practice-meta">
-          <span class="verse-no">Q</span>
+          <span class="verse-no">Q ${cur}/${total}</span>
           <span>${escapeHtml(v.month)} ${escapeHtml(v.week)} · 무작위 출제</span>
+        </div>
+        <div class="quiz-progress" aria-hidden="true">
+          <div class="quiz-progress-bar">
+            <div class="quiz-progress-fill" style="width: ${
+              Math.round(((cur - 1) / total) * 100)
+            }%;"></div>
+          </div>
+          <span class="quiz-progress-text">문제 ${cur} / ${total}</span>
         </div>
         <h3 class="practice-ref">${escapeHtml(v.reference)}</h3>
         <p class="panel-desc" style="margin-bottom: 14px;">
@@ -769,30 +827,50 @@
 
         <div class="action-row">
           <button id="quiz-grade" class="btn btn-primary" type="button">✅ 채점하기</button>
-          <button id="quiz-skip"  class="btn btn-secondary" type="button">⏭ 건너뛰기 / 다음 문제</button>
-          <button id="quiz-show"  class="btn btn-secondary" type="button">👁️ 정답 보기</button>
+          <button id="quiz-skip"  class="btn btn-secondary" type="button">⏭ 건너뛰기</button>
+          <button id="quiz-stop"  class="btn btn-secondary" type="button">🛑 퀴즈 중단</button>
         </div>
 
         <div id="quiz-result"></div>
+
+        <div id="quiz-next-row" class="action-row" style="display:none;">
+          <button id="quiz-next" class="btn btn-primary" type="button">${
+            isLast ? "🏁 결과 보기" : "➡ 다음 문제"
+          }</button>
+        </div>
       `;
 
-      const input    = $("#quiz-input",  card);
-      const gradeBtn = $("#quiz-grade",  card);
-      const skipBtn  = $("#quiz-skip",   card);
-      const showBtn  = $("#quiz-show",   card);
-      const resultEl = $("#quiz-result", card);
+      const input    = $("#quiz-input",     card);
+      const gradeBtn = $("#quiz-grade",     card);
+      const skipBtn  = $("#quiz-skip",      card);
+      const stopBtn  = $("#quiz-stop",      card);
+      const resultEl = $("#quiz-result",    card);
+      const nextRow  = $("#quiz-next-row",  card);
+      const nextBtn  = $("#quiz-next",      card);
 
-      let alreadyGraded = false;
+      let resolved = false;
+
+      // 한 문제는 채점/건너뛰기 둘 중 하나로만 종료된다.
+      function resolveQuestion(status, similarity) {
+        if (resolved) return;
+        resolved = true;
+        session.results.push({ idx: state.quizIdx, status, similarity });
+        if (status !== "skip") {
+          state.quizAttempts += 1;
+          if (status === "pass") state.quizScore += 1;
+        }
+        gradeBtn.disabled = true;
+        skipBtn.disabled  = true;
+        input.disabled    = true;
+        nextRow.style.display = "";
+        nextBtn.focus();
+        updateScore();
+      }
 
       gradeBtn.addEventListener("click", () => {
+        if (resolved) return;
         const r = scoreResult(v.text, input.value);
         const passed = r.exact || r.similarity === 100;
-        if (!alreadyGraded) {
-          state.quizAttempts += 1;
-          if (passed) state.quizScore += 1;
-          alreadyGraded = true;
-          updateScore();
-        }
         resultEl.innerHTML = `
           ${bannerHtml(r)}
           <span class="section-label">📖 정답 본문</span>
@@ -804,53 +882,160 @@
             <span><i class="legend-wrong"></i>잘못 입력</span>
             <span><i class="legend-missing"></i>빠진 글자</span>
           </div>`;
-      });
-
-      showBtn.addEventListener("click", () => {
-        resultEl.innerHTML = `
-          <span class="section-label">📖 정답 본문</span>
-          <div class="trace-source">${escapeHtml(v.text)}</div>`;
+        resolveQuestion(passed ? "pass" : "fail", r.similarity);
       });
 
       skipBtn.addEventListener("click", () => {
-        const { from, to } = readRange();
-        state.quizIdx = randomIndexInRange(from, to, state.quizIdx);
-        renderQuestion();
+        if (resolved) return;
+        resultEl.innerHTML = `
+          <div class="result-banner partial">
+            <span class="result-icon">⏭</span>
+            <span>건너뛰었습니다. 정답: <strong>${escapeHtml(v.reference)}</strong></span>
+          </div>
+          <span class="section-label">📖 정답 본문</span>
+          <div class="trace-source">${escapeHtml(v.text)}</div>`;
+        resolveQuestion("skip", 0);
       });
 
-      // Enter = 채점, Shift+Enter = 줄바꿈
-      bindEnterToSubmit(input, () => gradeBtn.click());
+      stopBtn.addEventListener("click", () => {
+        const ok = window.confirm(
+          "퀴즈를 중단하시겠어요? 진행 상황이 사라집니다."
+        );
+        if (!ok) return;
+        endSession();
+        renderEmpty();
+      });
 
+      nextBtn.addEventListener("click", () => {
+        session.pos += 1;
+        if (session.pos >= session.queue.length) {
+          renderSummary();
+        } else {
+          state.quizIdx = session.queue[session.pos];
+          renderQuestion();
+          updateScore();
+        }
+      });
+
+      bindEnterToSubmit(input, () => gradeBtn.click());
       input.focus();
     }
 
+    function renderSummary() {
+      const session = state.quizSession;
+      if (!session) { renderEmpty(); return; }
+
+      const totalQ    = session.queue.length;
+      const passCount = session.results.filter((r) => r.status === "pass").length;
+      const failCount = session.results.filter((r) => r.status === "fail").length;
+      const skipCount = session.results.filter((r) => r.status === "skip").length;
+      const passRate  = Math.round((passCount / totalQ) * 100);
+
+      let bCls, bIcon, bMsg;
+      if (passRate === 100) {
+        bCls = "success"; bIcon = "🏆"; bMsg = "완벽합니다! 모든 구절을 외우셨어요.";
+      } else if (passRate >= 70) {
+        bCls = "success"; bIcon = "🎉"; bMsg = "훌륭해요! 거의 다 외우셨네요.";
+      } else if (passRate >= 40) {
+        bCls = "partial"; bIcon = "👏"; bMsg = "잘 하고 있어요. 조금만 더 연습해봐요!";
+      } else {
+        bCls = "fail";    bIcon = "🌱"; bMsg = "말씀을 더 묵상하며 외워봅시다.";
+      }
+
+      const rows = session.results
+        .map((r, i) => {
+          const v = VERSES[r.idx];
+          let badge;
+          if (r.status === "pass") {
+            badge = '<span class="qs-badge qs-pass">✅ 정답</span>';
+          } else if (r.status === "skip") {
+            badge = '<span class="qs-badge qs-skip">⏭ 건너뜀</span>';
+          } else {
+            badge = `<span class="qs-badge qs-fail">❌ ${r.similarity}점</span>`;
+          }
+          return `
+            <li class="qs-row">
+              <span class="qs-no">Q${i + 1}</span>
+              <span class="qs-ref">${escapeHtml(v.reference)}</span>
+              ${badge}
+            </li>`;
+        })
+        .join("");
+
+      card.innerHTML = `
+        <div class="result-banner ${bCls}">
+          <span class="result-icon">${bIcon}</span>
+          <span>${bMsg}</span>
+          <span class="result-score">${passCount} / ${totalQ}</span>
+        </div>
+
+        <div class="quiz-summary-stats">
+          <div class="qss-item"><strong>${passCount}</strong><span>정답</span></div>
+          <div class="qss-item"><strong>${failCount}</strong><span>오답</span></div>
+          <div class="qss-item"><strong>${skipCount}</strong><span>건너뜀</span></div>
+          <div class="qss-item"><strong>${passRate}%</strong><span>정답률</span></div>
+        </div>
+
+        <span class="section-label">📋 문제별 결과 (${session.from}~${session.to}번)</span>
+        <ul class="quiz-summary-list">${rows}</ul>
+
+        <div class="action-row" style="margin-top: 18px;">
+          <button id="quiz-restart" class="btn btn-primary" type="button">
+            🔄 같은 범위로 다시 시작
+          </button>
+          <button id="quiz-finish"  class="btn btn-secondary" type="button">
+            ✅ 종료 (범위 변경)
+          </button>
+        </div>
+      `;
+
+      const restartBtn = $("#quiz-restart", card);
+      const finishBtn  = $("#quiz-finish",  card);
+
+      restartBtn.addEventListener("click", () => {
+        // 같은 범위로 다시: 입력 잠긴 상태로 둔 채 새 세션을 시작한다.
+        const from = session.from;
+        const to   = session.to;
+        state.quizSession = null;
+        fromEl.value = from;
+        toEl.value   = to;
+        startSession();
+      });
+
+      finishBtn.addEventListener("click", () => {
+        endSession();
+        renderEmpty();
+      });
+    }
+
+    // ---- 이벤트 바인딩 ----
     newBtn.addEventListener("click", () => {
-      const { from, to } = readRange();
-      state.quizIdx = randomIndexInRange(from, to, state.quizIdx);
-      renderQuestion();
+      if (state.quizSession) return; // 진행 중이면 무시(버튼은 비활성)
+      startSession();
     });
 
     fromEl.addEventListener("input", () => {
       validateRange();
-      // 비어있는 카드일 때 안내문 갱신
-      if (card.querySelector(".empty-state")) renderEmpty();
+      if (!state.quizSession && card.querySelector(".empty-state")) renderEmpty();
     });
     toEl.addEventListener("input", () => {
       validateRange();
-      if (card.querySelector(".empty-state")) renderEmpty();
+      if (!state.quizSession && card.querySelector(".empty-state")) renderEmpty();
     });
     allBtn.addEventListener("click", () => {
+      if (state.quizSession) return;
       fromEl.value = 1;
-      toEl.value = TOTAL;
+      toEl.value   = TOTAL;
       validateRange();
-      if (card.querySelector(".empty-state")) renderEmpty();
+      renderEmpty();
     });
-    // 엔터로도 빠르게 새 문제 출제
+
+    // 엔터로 빠르게 시작 (세션 시작 전에만)
     [fromEl, toEl].forEach((el) => {
       el.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
           e.preventDefault();
-          newBtn.click();
+          if (!state.quizSession) newBtn.click();
         }
       });
     });

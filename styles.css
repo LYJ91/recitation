@@ -734,6 +734,143 @@ button {
   font-size: 16px;
 }
 
+.quiz-score-idle {
+  color: var(--color-muted);
+  font-style: italic;
+}
+
+/* ============================== Quiz Progress (in-card) ============================== */
+.quiz-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 10px;
+}
+
+.quiz-progress-bar {
+  flex: 1;
+  height: 6px;
+  background: var(--color-border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.quiz-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-primary) 0%, var(--color-accent) 100%);
+  width: 0%;
+  transition: width 0.25s ease;
+}
+
+.quiz-progress-text {
+  font-size: 12px;
+  color: var(--color-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ============================== Quiz Summary ============================== */
+.quiz-summary-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 16px 0 18px;
+}
+
+.qss-item {
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 14px 8px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.qss-item strong {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--color-primary-dark);
+  line-height: 1.1;
+}
+
+.qss-item span {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.quiz-summary-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.qs-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  font-size: 14px;
+}
+
+.qs-row:first-child {
+  border-top: none;
+}
+
+.qs-no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+  min-width: 36px;
+}
+
+.qs-ref {
+  flex: 1;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  color: var(--color-text);
+  word-break: keep-all;
+}
+
+.qs-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.qs-pass {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+  border: 1px solid var(--color-success);
+}
+
+.qs-fail {
+  background: var(--color-error-soft);
+  color: var(--color-error);
+  border: 1px solid var(--color-error);
+}
+
+.qs-skip {
+  background: var(--color-surface-2);
+  color: var(--color-muted);
+  border: 1px solid var(--color-border-strong);
+}
+
 /* ============================== Empty state ============================== */
 .empty-state {
   text-align: center;
@@ -1037,6 +1174,45 @@ body.view-mobile .quiz-score {
   text-align: center;
   padding: 10px 12px;
   order: 99; /* 점수는 항상 컨트롤 맨 아래 */
+  font-size: 13px;
+}
+
+/* 결과 요약: 4컬럼 → 모바일 2x2 */
+body.view-mobile .quiz-summary-stats {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 14px 0 16px;
+}
+
+body.view-mobile .qss-item {
+  padding: 12px 8px;
+}
+
+body.view-mobile .qss-item strong {
+  font-size: 20px;
+}
+
+/* 문제별 결과: 좁은 폭에 맞춰 패딩 줄임 */
+body.view-mobile .qs-row {
+  padding: 10px 12px;
+  font-size: 13px;
+  gap: 8px;
+}
+
+body.view-mobile .qs-no {
+  font-size: 11px;
+  min-width: 32px;
+  padding: 2px 6px;
+}
+
+body.view-mobile .qs-badge {
+  font-size: 11px;
+  padding: 3px 8px;
+}
+
+/* 진행도 텍스트는 모바일에선 약간 더 크게 */
+body.view-mobile .quiz-progress-text {
+  font-size: 11px;
 }
 
 /* ---------- 푸터 ---------- */
