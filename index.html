@@ -2,7 +2,8 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#fbf7ef" />
   <title>2026 성경 암송 도우미</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -17,13 +18,43 @@
     <div class="header-inner">
       <h1 class="app-title">2026 성경 암송</h1>
       <p class="app-subtitle">한 절 한 절 마음에 새기는 말씀</p>
+      <button
+        type="button"
+        id="view-toggle"
+        class="view-toggle"
+        aria-label="화면 모드 전환"
+        title="데스크탑/모바일 화면 모드 전환"
+      >
+        <span class="view-toggle-icon" aria-hidden="true">📱</span>
+        <span class="view-toggle-text">모바일 보기</span>
+      </button>
     </div>
     <nav class="tab-nav" role="tablist" aria-label="모드 선택">
-      <button class="tab-btn active" data-tab="list" role="tab" aria-selected="true">전체 보기</button>
-      <button class="tab-btn" data-tab="trace" role="tab" aria-selected="false">따라 쓰기</button>
-      <button class="tab-btn" data-tab="recall" role="tab" aria-selected="false">외워서 쓰기</button>
-      <button class="tab-btn" data-tab="reverse" role="tab" aria-selected="false">구절 맞추기</button>
-      <button class="tab-btn" data-tab="quiz" role="tab" aria-selected="false">랜덤 퀴즈</button>
+      <button class="tab-btn active" data-tab="list" data-icon="📜" role="tab" aria-selected="true">
+        <span class="tab-icon" aria-hidden="true">📜</span>
+        <span class="tab-label">전체 보기</span>
+        <span class="tab-label-short" aria-hidden="true">전체</span>
+      </button>
+      <button class="tab-btn" data-tab="trace" data-icon="✍️" role="tab" aria-selected="false">
+        <span class="tab-icon" aria-hidden="true">✍️</span>
+        <span class="tab-label">따라 쓰기</span>
+        <span class="tab-label-short" aria-hidden="true">따라</span>
+      </button>
+      <button class="tab-btn" data-tab="recall" data-icon="🧠" role="tab" aria-selected="false">
+        <span class="tab-icon" aria-hidden="true">🧠</span>
+        <span class="tab-label">외워서 쓰기</span>
+        <span class="tab-label-short" aria-hidden="true">외움</span>
+      </button>
+      <button class="tab-btn" data-tab="reverse" data-icon="🎯" role="tab" aria-selected="false">
+        <span class="tab-icon" aria-hidden="true">🎯</span>
+        <span class="tab-label">구절 맞추기</span>
+        <span class="tab-label-short" aria-hidden="true">구절</span>
+      </button>
+      <button class="tab-btn" data-tab="quiz" data-icon="🎲" role="tab" aria-selected="false">
+        <span class="tab-icon" aria-hidden="true">🎲</span>
+        <span class="tab-label">랜덤 퀴즈</span>
+        <span class="tab-label-short" aria-hidden="true">퀴즈</span>
+      </button>
     </nav>
   </header>
 

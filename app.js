@@ -193,6 +193,96 @@
     });
   }
 
+  // ---------- View Mode (Desktop / Mobile) ----------
+  /**
+   * 디바이스/뷰 모드 관리
+   * - 우선순위: 사용자 수동 토글(localStorage) > 자동 감지
+   * - 자동 감지: 모바일 UA + 좁은 화면 + 터치 가능 종합 판단
+   * - body 에 view-mobile / view-desktop 클래스를 부여하여 CSS가 분기 처리
+   */
+  const VIEW_STORAGE_KEY = "recitation:view-mode"; // "mobile" | "desktop" | (없음 = 자동)
+
+  function detectIsMobileByEnv() {
+    const ua = navigator.userAgent || "";
+    const uaIsMobile = /Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile|Windows Phone/i.test(ua);
+    // iPad의 데스크탑 모드 등은 UA만으론 잡기 어려우니 보조 신호 함께 사용
+    const hasTouch =
+      "ontouchstart" in window ||
+      (navigator.maxTouchPoints && navigator.maxTouchPoints > 0);
+    const narrowViewport = window.matchMedia("(max-width: 820px)").matches;
+    // 조건: (모바일 UA) 이거나 (좁은 화면 + 터치)
+    return uaIsMobile || (hasTouch && narrowViewport);
+  }
+
+  function readSavedView() {
+    try {
+      const v = localStorage.getItem(VIEW_STORAGE_KEY);
+      if (v === "mobile" || v === "desktop") return v;
+    } catch (_) {
+      // localStorage 차단 환경 무시
+    }
+    return null;
+  }
+
+  function saveView(view) {
+    try {
+      localStorage.setItem(VIEW_STORAGE_KEY, view);
+    } catch (_) {
+      // 저장 실패해도 동작에는 영향 없음
+    }
+  }
+
+  function applyView(view) {
+    const isMobile = view === "mobile";
+    document.body.classList.toggle("view-mobile", isMobile);
+    document.body.classList.toggle("view-desktop", !isMobile);
+
+    const toggle = document.getElementById("view-toggle");
+    if (toggle) {
+      // 토글 버튼은 "현재 전환 가능한 대상"을 보여줌
+      const iconEl = toggle.querySelector(".view-toggle-icon");
+      const textEl = toggle.querySelector(".view-toggle-text");
+      if (isMobile) {
+        if (iconEl) iconEl.textContent = "💻";
+        if (textEl) textEl.textContent = "데스크탑 보기";
+        toggle.setAttribute("aria-label", "데스크탑 화면 모드로 전환");
+      } else {
+        if (iconEl) iconEl.textContent = "📱";
+        if (textEl) textEl.textContent = "모바일 보기";
+        toggle.setAttribute("aria-label", "모바일 화면 모드로 전환");
+      }
+      toggle.dataset.view = view;
+    }
+  }
+
+  function setupViewMode() {
+    const saved = readSavedView();
+    const initialView = saved || (detectIsMobileByEnv() ? "mobile" : "desktop");
+    applyView(initialView);
+
+    const toggle = document.getElementById("view-toggle");
+    if (toggle) {
+      toggle.addEventListener("click", () => {
+        const current = document.body.classList.contains("view-mobile")
+          ? "mobile"
+          : "desktop";
+        const next = current === "mobile" ? "desktop" : "mobile";
+        applyView(next);
+        saveView(next);
+      });
+    }
+
+    // 사용자가 직접 토글한 적이 없을 때만 화면 회전/리사이즈에 반응
+    let resizeTimer;
+    window.addEventListener("resize", () => {
+      if (readSavedView()) return; // 사용자 선택을 우선
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        applyView(detectIsMobileByEnv() ? "mobile" : "desktop");
+      }, 200);
+    });
+  }
+
   // ---------- Tab navigation ----------
   function setupTabs() {
     const buttons = $$(".tab-btn");
@@ -776,6 +866,7 @@
         '<p style="padding:40px;text-align:center;color:#b03a3a;">구절 데이터를 불러오지 못했습니다.</p>';
       return;
     }
+    setupViewMode();
     setupTabs();
     setupListMode();
     setupTraceMode();

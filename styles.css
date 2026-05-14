@@ -88,6 +88,42 @@ button {
   letter-spacing: 0.3px;
 }
 
+/* ============================== View Toggle (Desktop / Mobile) ============================== */
+.view-toggle {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-soft);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.view-toggle:hover {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  color: var(--color-primary-dark);
+}
+
+.view-toggle-icon { font-size: 14px; }
+
+/* 헤더 안에서 토글 버튼이 절대 배치되므로 헤더 inner 에 상대 위치 */
+.header-inner { position: relative; }
+
+/* 탭 버튼 안의 아이콘/라벨 (기본은 풀 라벨만 보임) */
+.tab-icon { display: none; }
+.tab-label { display: inline; }
+.tab-label-short { display: none; }
+
 .tab-nav {
   max-width: 1100px;
   margin: 0 auto;
@@ -712,20 +748,308 @@ button {
   background: var(--color-bg-soft);
 }
 
-/* ============================== Responsive ============================== */
+/* ============================== Responsive (Desktop view only) ============================== */
+/* 데스크탑 뷰에서 좁아질 때를 위한 보조 미디어쿼리.
+   모바일 뷰가 활성화되면 별도의 .view-mobile 섹션이 우선 적용된다. */
 @media (max-width: 720px) {
-  .app-title { font-size: 22px; }
-  .panel-header h2 { font-size: 20px; }
-  .practice-card { padding: 20px 18px; }
-  .practice-text { font-size: 16px; padding: 14px 16px; }
-  .input-area { font-size: 16px; }
-  .tab-btn { padding: 10px 12px; font-size: 13px; }
-  .verses-list { grid-template-columns: 1fr; }
-  .verse-text { font-size: 15px; }
-  .quiz-score { width: 100%; margin-left: 0; text-align: center; }
+  body.view-desktop .app-title { font-size: 22px; }
+  body.view-desktop .panel-header h2 { font-size: 20px; }
+  body.view-desktop .practice-card { padding: 20px 18px; }
+  body.view-desktop .practice-text { font-size: 16px; padding: 14px 16px; }
+  body.view-desktop .input-area { font-size: 16px; }
+  body.view-desktop .tab-btn { padding: 10px 12px; font-size: 13px; }
+  body.view-desktop .verses-list { grid-template-columns: 1fr; }
+  body.view-desktop .verse-text { font-size: 15px; }
+  body.view-desktop .quiz-score { width: 100%; margin-left: 0; text-align: center; }
 }
 
 @media (max-width: 460px) {
-  .practice-controls .btn { flex: 1 1 calc(50% - 5px); }
-  .verse-select { flex-basis: 100%; }
+  body.view-desktop .practice-controls .btn { flex: 1 1 calc(50% - 5px); }
+  body.view-desktop .verse-select { flex-basis: 100%; }
+}
+
+/* ============================================================
+   ============== Mobile View (.view-mobile) =================
+   ============================================================
+   원칙
+   - 한 손 조작에 최적화: 하단 고정 탭바, 큰 터치 영역(>=44px)
+   - 헤더는 컴팩트하게(타이틀만), 부제는 숨김
+   - 스크롤 영역 확보를 위해 본문 하단에 충분한 패딩
+   - iOS 노치/홈 인디케이터를 위한 safe-area 적용
+   - 모든 입력은 16px 이상이라 iOS 자동 확대 방지
+   ============================================================ */
+body.view-mobile {
+  font-size: 15px;
+  /* 하단 고정 탭바 + 홈 인디케이터 만큼 본문 여백 확보 */
+  padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ---------- 헤더 ---------- */
+body.view-mobile .app-header {
+  padding: 14px 12px 0;
+}
+
+body.view-mobile .app-title {
+  font-size: 19px;
+  letter-spacing: -0.3px;
+}
+
+body.view-mobile .app-subtitle {
+  display: none;
+}
+
+body.view-mobile .header-inner {
+  text-align: left;
+  padding-right: 110px; /* 토글 버튼 자리 확보 */
+  min-height: 36px;
+}
+
+body.view-mobile .view-toggle {
+  top: 10px;
+  right: 12px;
+  padding: 6px 10px;
+  font-size: 11px;
+}
+
+/* ---------- 하단 탭바 (Bottom Navigation) ---------- */
+body.view-mobile .tab-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 200;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  box-shadow: 0 -2px 12px rgba(40, 30, 10, 0.08);
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+  margin: 16px 0 0;
+  gap: 0;
+  flex-wrap: nowrap;
+  justify-content: space-around;
+}
+
+body.view-mobile .tab-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 2px;
+  border-radius: 10px;
+  border-bottom: none;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-muted);
+  min-height: 52px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+body.view-mobile .tab-btn .tab-icon {
+  display: block;
+  font-size: 22px;
+  line-height: 1;
+}
+
+body.view-mobile .tab-btn .tab-label { display: none; }
+body.view-mobile .tab-btn .tab-label-short { display: inline; }
+
+body.view-mobile .tab-btn:hover {
+  background: transparent;
+}
+
+body.view-mobile .tab-btn.active {
+  color: var(--color-primary-dark);
+  background: var(--color-primary-soft);
+  border-bottom-color: transparent;
+}
+
+/* ---------- 메인 영역 ---------- */
+body.view-mobile .app-main {
+  padding: 16px 12px 24px;
+}
+
+body.view-mobile .panel-header {
+  margin-bottom: 14px;
+}
+
+body.view-mobile .panel-header h2 {
+  font-size: 19px;
+  margin-bottom: 4px;
+}
+
+body.view-mobile .panel-desc {
+  font-size: 13px;
+}
+
+/* ---------- 검색/필터 ---------- */
+body.view-mobile .filter-bar {
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+body.view-mobile .search-input,
+body.view-mobile .month-filter,
+body.view-mobile .verse-select {
+  font-size: 16px; /* iOS 자동 확대 방지 */
+  padding: 12px 14px;
+  width: 100%;
+}
+
+/* ---------- 구절 리스트 ---------- */
+body.view-mobile .verses-list {
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+body.view-mobile .verse-card {
+  padding: 16px 18px;
+  border-radius: 12px;
+}
+
+body.view-mobile .verse-ref {
+  font-size: 17px;
+}
+
+body.view-mobile .verse-text {
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+/* ---------- 연습 카드 ---------- */
+body.view-mobile .practice-card {
+  padding: 18px 16px 16px;
+  border-radius: 12px;
+}
+
+body.view-mobile .practice-ref {
+  font-size: 19px;
+  margin: 6px 0 12px;
+}
+
+body.view-mobile .practice-text,
+body.view-mobile .trace-source {
+  font-size: 16px;
+  line-height: 1.85;
+  padding: 14px 16px;
+}
+
+body.view-mobile .input-area {
+  font-size: 16px; /* iOS 확대 방지 */
+  padding: 14px;
+  min-height: 140px;
+  line-height: 1.85;
+}
+
+/* ---------- 연습 컨트롤 (이전/다음/선택) ---------- */
+body.view-mobile .practice-controls {
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+body.view-mobile .practice-controls .verse-select {
+  flex-basis: 100%;
+  order: -1; /* 셀렉트를 최상단으로 */
+}
+
+body.view-mobile .practice-controls .btn {
+  flex: 1 1 calc(50% - 4px);
+  min-height: 44px;
+  font-size: 14px;
+  padding: 10px 12px;
+}
+
+/* ---------- 액션 버튼 행 ---------- */
+body.view-mobile .action-row {
+  gap: 8px;
+  margin-top: 14px;
+}
+
+body.view-mobile .action-row .btn {
+  flex: 1 1 calc(50% - 4px);
+  min-height: 44px;
+  padding: 12px;
+}
+
+body.view-mobile .action-row .btn-primary {
+  flex-basis: 100%;
+  order: -1; /* 주요 액션을 최상단에 배치 */
+}
+
+/* ---------- 결과 배너 ---------- */
+body.view-mobile .result-banner {
+  padding: 12px 14px;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+
+body.view-mobile .result-score {
+  margin-left: auto;
+  font-size: 16px;
+}
+
+/* ---------- diff 영역 ---------- */
+body.view-mobile .diff-view {
+  font-size: 15px;
+  line-height: 1.95;
+  padding: 14px;
+}
+
+body.view-mobile .diff-legend {
+  font-size: 11px;
+  gap: 10px;
+}
+
+/* ---------- 옵션 그리드 (구절 맞추기) ---------- */
+body.view-mobile .option-grid {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+body.view-mobile .option-btn {
+  min-height: 52px;
+  padding: 14px 16px;
+  font-size: 15px;
+}
+
+/* ---------- 퀴즈 ---------- */
+body.view-mobile .range-control {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 10px 12px;
+}
+
+body.view-mobile .range-input {
+  width: 64px;
+  padding: 8px;
+  font-size: 16px;
+}
+
+body.view-mobile .quiz-score {
+  width: 100%;
+  margin-left: 0;
+  text-align: center;
+  padding: 10px 12px;
+  order: 99; /* 점수는 항상 컨트롤 맨 아래 */
+}
+
+/* ---------- 푸터 ---------- */
+body.view-mobile .app-footer {
+  padding: 16px 12px;
+  font-size: 12px;
+}
+
+/* ---------- 매우 좁은 화면 (소형 폰) ---------- */
+@media (max-width: 360px) {
+  body.view-mobile .tab-btn {
+    font-size: 10px;
+    padding: 6px 1px;
+  }
+  body.view-mobile .tab-btn .tab-icon {
+    font-size: 20px;
+  }
+  body.view-mobile .app-title { font-size: 17px; }
+  body.view-mobile .header-inner { padding-right: 96px; }
 }
